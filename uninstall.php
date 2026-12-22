@@ -31,7 +31,7 @@ function bilimd_uninstall_site() {
 
 	$table = $wpdb->prefix . 'actionscheduler_groups';
 	if ( $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
-		$groups = $wpdb->esc_like( 'bilimd-' ) . '%';
+		$groups = $wpdb->esc_like( 'bilimd_' ) . '%';
 		$wpdb->query( $wpdb->prepare( "DELETE l FROM {$wpdb->prefix}actionscheduler_logs l INNER JOIN {$wpdb->prefix}actionscheduler_actions a ON a.action_id = l.action_id INNER JOIN {$wpdb->prefix}actionscheduler_groups g ON g.group_id = a.group_id WHERE g.slug LIKE %s", $groups ) );
 		$wpdb->query( $wpdb->prepare( "DELETE a FROM {$wpdb->prefix}actionscheduler_actions a INNER JOIN {$wpdb->prefix}actionscheduler_groups g ON g.group_id = a.group_id WHERE g.slug LIKE %s", $groups ) );
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}actionscheduler_groups WHERE slug LIKE %s", $groups ) );

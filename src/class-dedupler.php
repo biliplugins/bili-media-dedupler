@@ -34,7 +34,7 @@ class Dedupler {
 	/**
 	 * Object cache group.
 	 */
-	const CACHE_GROUP = 'bilimd';
+	const CACHE_GROUP = 'bilimd_duplicates';
 
 	/**
 	 * REST namespace.
@@ -70,11 +70,11 @@ class Dedupler {
 	 * Action Scheduler hook and group of each background job.
 	 */
 	const SCAN_HOOK    = 'bilimd_index_media';
-	const SCAN_GROUP   = 'bilimd-index-media';
+	const SCAN_GROUP   = 'bilimd_index_media';
 	const REMOVE_HOOK  = 'bilimd_process_deduplicate';
-	const REMOVE_GROUP = 'bilimd-remove-duplicates';
+	const REMOVE_GROUP = 'bilimd_remove_duplicates';
 	const DELETE_HOOK  = 'bilimd_delete_trashed_media';
-	const DELETE_GROUP = 'bilimd-delete-trashed';
+	const DELETE_GROUP = 'bilimd_delete_trashed';
 
 	/**
 	 * Attachments hashed per batch by WP-CLI.
