@@ -1,0 +1,5 @@
+/node_modules/
+/build/
+*.map
+.DS_Store
+/.claude/

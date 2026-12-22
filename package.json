@@ -1,0 +1,57 @@
+{
+	"name": "bili-media-dedupler",
+	"version": "1.0.0",
+	"private": true,
+	"license": "GPL-2.0-or-later",
+	"author": "Bili Plugins",
+	"scripts": {
+		"build": "wp-scripts build && pnpm run copy:assets && pnpm run minify:assets",
+		"copy:assets": "copyfiles -u 1 \"build/**/*\" assets",
+		"minify:assets": "cleancss --inline none -o assets/plugin-ui.css assets/plugin-ui.css && cleancss --inline none -o assets/plugin-ui-rtl.css assets/plugin-ui-rtl.css",
+		"sync:assets": "pnpm run copy:assets && pnpm run minify:assets",
+		"format": "wp-scripts format admin-ui assets/admin.js *.js package.json",
+		"lint:css": "wp-scripts lint-style \"admin-ui/**/*.css\"",
+		"lint:js": "wp-scripts lint-js admin-ui assets/admin.js *.js",
+		"packages-update": "wp-scripts packages-update",
+		"plugin-zip": "cd .. && rm -f bili-media-dedupler.zip && zip -r bili-media-dedupler.zip bili-media-dedupler -x@bili-media-dedupler/.zipignore",
+		"start": "concurrently \"wp-scripts start\" \"chokidar 'build/**/*' -c 'pnpm run sync:assets'\""
+	},
+	"dependencies": {
+		"@tanstack/react-query": "^5.100.8",
+		"@wordpress/api-fetch": "^8.4.1",
+		"@wordpress/dom-ready": "^5.4.1",
+		"@wordpress/element": "^10.4.1",
+		"@wordpress/i18n": "^7.4.1",
+		"framer-motion": "^12.38.0",
+		"react-hook-form": "^7.73.1",
+		"react-hot-toast": "^2.6.0",
+		"react-icons": "^5.4.0",
+		"wouter": "^3.9.0"
+	},
+	"devDependencies": {
+		"@wordpress/prettier-config": "^4.17.0",
+		"@wordpress/scripts": "^31.3.0",
+		"autoprefixer": "^10.4.24",
+		"chokidar-cli": "^3.0.0",
+		"clean-css-cli": "^5.6.3",
+		"concurrently": "^9.0.0",
+		"copyfiles": "^2.4.1",
+		"postcss": "^8.5.6",
+		"tailwindcss": "^3.4.19",
+		"typescript": "^5.9.3"
+	},
+	"prettier": "@wordpress/prettier-config",
+	"stylelint": {
+		"extends": "@wordpress/stylelint-config/scss",
+		"rules": {
+			"scss/at-rule-no-unknown": [
+				true,
+				{
+					"ignoreAtRules": [
+						"tailwind"
+					]
+				}
+			]
+		}
+	}
+}

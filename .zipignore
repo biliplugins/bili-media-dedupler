@@ -1,0 +1,7 @@
+bili-media-dedupler/.*
+bili-media-dedupler/CLAUDE.md
+bili-media-dedupler/phpcs.xml.dist
+bili-media-dedupler/node_modules/*
+bili-media-dedupler/build/*
+*.DS_Store
+*.map
