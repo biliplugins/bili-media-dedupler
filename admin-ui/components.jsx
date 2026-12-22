@@ -26,10 +26,7 @@ export function Header() {
 			</svg>
 			<div className="flex flex-col">
 				<h1 className="font-semibold">
-					{ __(
-						'Bili Plugins Media Dedupler',
-						'bili-media-dedupler'
-					) }
+					{ __( 'Bili Media Dedupler', 'bili-media-dedupler' ) }
 				</h1>
 				<a
 					href="https://biliplugins.com"

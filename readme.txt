@@ -1,4 +1,4 @@
-=== Bili Plugins Media Dedupler ===
+=== Bili Media Dedupler ===
 Contributors: biliplugins
 Tags: duplicate images, media library, duplicate files, media cleaner, storage
 Requires at least: 6.6
@@ -12,7 +12,7 @@ Find duplicate images and files, remove them without breaking your posts, and re
 
 == Description ==
 
-**Bili Plugins Media Dedupler** finds files that were uploaded more than once and removes the extra copies. Posts that used a removed copy switch to the file you keep.
+**Bili Media Dedupler** finds files that were uploaded more than once and removes the extra copies. Posts that used a removed copy switch to the file you keep.
 
 **Features:**
 
@@ -31,7 +31,7 @@ This plugin does not import data from Media Library Manager, such as its scan re
 
 == Installation ==
 
-1. In WordPress, go to **Plugins → Add New Plugin**, search for "Bili Plugins Media Dedupler", then install and activate it.
+1. In WordPress, go to **Plugins → Add New Plugin**, search for "Bili Media Dedupler", then install and activate it.
 2. Go to **Media → Media Dedupler** and start a scan.
 3. Review the files found under **Media → Duplicates**.
 4. Remove the duplicates you don't need. Make a backup first if this is a live site.

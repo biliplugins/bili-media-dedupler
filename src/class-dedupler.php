@@ -167,7 +167,7 @@ class Dedupler {
 			add_action( 'bilimd_restore_media_references', array( self::class, 'restore_product_galleries' ), 10, 3 );
 		}
 
-		// Bili Plugins Media Offload, when it is active: protect this plugin's records and hash restored files.
+		// Bili Media Offload, when it is active: protect this plugin's records and hash restored files.
 		add_filter( 'bilimo_protected_meta_keys', array( self::class, 'filter_offload_protected_meta_keys' ) );
 		add_action( 'bilimo_local_files_restored', array( self::class, 'refresh_hash' ) );
 	}

@@ -68,7 +68,7 @@ class Admin {
 	 */
 	public static function register_menu(): void {
 		add_media_page(
-			__( 'Bili Plugins Media Dedupler', 'bili-media-dedupler' ),
+			__( 'Bili Media Dedupler', 'bili-media-dedupler' ),
 			__( 'Media Dedupler', 'bili-media-dedupler' ),
 			Utils::CAPABILITY,
 			self::PAGE,
@@ -215,7 +215,7 @@ class Admin {
 
 		printf(
 			'<div class="notice notice-warning is-dismissible"><p>%s</p></div>',
-			esc_html__( 'Bili Plugins Media Dedupler is not running because Media Library Manager is active. Deactivate Media Library Manager to use it.', 'bili-media-dedupler' )
+			esc_html__( 'Bili Media Dedupler is not running because Media Library Manager is active. Deactivate Media Library Manager to use it.', 'bili-media-dedupler' )
 		);
 	}
 }

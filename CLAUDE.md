@@ -1,4 +1,4 @@
-# Bili Plugins Media Dedupler
+# Bili Media Dedupler
 
 Free WordPress plugin for wordpress.org. Requires WordPress 6.6 and PHP 7.4. Text domain and slug: `bili-media-dedupler`.
 
@@ -43,4 +43,4 @@ One flat file per feature, no subfolders. Classes load through a Composer classm
 
 - Replace IDs only in known media keys (`bilimd_media_id_keys`); URLs can be replaced anywhere.
 - Never replace a valid hash when the local file is missing.
-- Bili Plugins Media Offload connects only through hooks: `bilimd_attachment_variant_url_sets`, `bilimd_attachment_stored_variant_urls`, `bilimd_protected_meta_keys`, `bilimo_protected_meta_keys`, `bilimo_local_files_restored`.
+- Bili Media Offload connects only through hooks: `bilimd_attachment_variant_url_sets`, `bilimd_attachment_stored_variant_urls`, `bilimd_protected_meta_keys`, `bilimo_protected_meta_keys`, `bilimo_local_files_restored`.

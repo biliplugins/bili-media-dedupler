@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       Bili Plugins Media Dedupler
+ * Plugin Name:       Bili Media Dedupler
  * Plugin URI:        https://biliplugins.com/
  * Description:       Find and remove duplicate media files. Posts, blocks, featured images and product galleries switch to the file you keep.
  * Version:           1.0.0
