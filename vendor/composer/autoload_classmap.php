@@ -7,8 +7,11 @@ $baseDir = dirname($vendorDir);
 
 return array(
     'BiliPlugins\\MediaDedupler\\Admin' => $baseDir . '/src/class-admin.php',
+    'BiliPlugins\\MediaDedupler\\CLI' => $baseDir . '/src/class-cli.php',
     'BiliPlugins\\MediaDedupler\\Dedupler' => $baseDir . '/src/class-dedupler.php',
     'BiliPlugins\\MediaDedupler\\Duplicates_Table' => $baseDir . '/src/class-duplicates-table.php',
+    'BiliPlugins\\MediaDedupler\\Queue' => $baseDir . '/src/class-queue.php',
+    'BiliPlugins\\MediaDedupler\\REST' => $baseDir . '/src/class-rest.php',
     'BiliPlugins\\MediaDedupler\\Utils' => $baseDir . '/src/class-utils.php',
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
 );

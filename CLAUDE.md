@@ -22,10 +22,13 @@ One flat file per feature, no subfolders. Classes load through a Composer classm
 
 | File | Contents |
 |---|---|
-| `src/class-dedupler.php` | Scan, find, remove, trash, restore, delete, exclusion, WooCommerce, jobs, REST, CLI |
+| `src/class-dedupler.php` | Scan, find, remove, trash, restore, delete, exclusion, WooCommerce, jobs |
+| `src/class-rest.php` | The REST routes |
+| `src/class-cli.php` | The `wp bili-dedupler` commands |
 | `src/class-duplicates-table.php` | The Media → Duplicates list |
 | `src/class-admin.php` | Admin pages, scripts, media library button |
-| `src/class-utils.php` | Settings, permissions, queue |
+| `src/class-queue.php` | Background queues: `register()`, `add()`, `start()`, `clear()` |
+| `src/class-utils.php` | Settings, permissions, stored data |
 | `admin-ui/` | React source |
 
 

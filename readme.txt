@@ -23,12 +23,6 @@ Find duplicate images and files, remove them without breaking your posts, and re
 * Works in the background, so large libraries don't time out.
 * WP-CLI commands: `wp bili-dedupler scan`, `list-duplicates`, `remove-duplicates`, `empty-trash` and `config`.
 
-This plugin does not contact any external service.
-
-= Using Media Library Manager? =
-
-This plugin does not import data from Media Library Manager, such as its scan results, trash or settings. Before you switch, restore or delete the files in its trash, then deactivate it. While Media Library Manager is active, this plugin only shows a notice and does nothing else.
-
 == Installation ==
 
 1. In WordPress, go to **Plugins → Add New Plugin**, search for "Bili Media Dedupler", then install and activate it.
@@ -56,7 +50,7 @@ Scanning, removing and restoring files changes posts across the site, so these a
 
 = What happens when I delete the plugin? =
 
-Its settings, scan results and records are removed. No media files are deleted. Files still in the plugin's trash become normal media files again, so empty the trash first if you want them gone.
+Its settings are removed. Scan results, trash records and backups stay in the database, so they are still there if you install it again. No media files are deleted. While the plugin is not installed, files in its trash show as normal media files, so empty the trash first if you want them gone.
 
 == Source code and building ==
 

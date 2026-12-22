@@ -37,11 +37,6 @@ class Dedupler {
 	const CACHE_GROUP = 'bilimd_duplicates';
 
 	/**
-	 * REST namespace.
-	 */
-	const REST_NAMESPACE = 'bili-media-dedupler/v1';
-
-	/**
 	 * Setting holding the exclusion keywords.
 	 */
 	const EXCLUDE_SETTING = 'exclude_keywords';
@@ -145,8 +140,6 @@ class Dedupler {
 	 */
 	public static function init(): void {
 		add_action( 'admin_init', array( self::class, 'maybe_upgrade' ) );
-		add_action( 'rest_api_init', array( self::class, 'register_routes' ) );
-		add_action( 'cli_init', array( self::class, 'register_commands' ) );
 
 		// Hash files as they are saved, while they are still on this server.
 		add_action( 'add_attachment', array( self::class, 'hash_on_save' ) );
@@ -155,12 +148,9 @@ class Dedupler {
 		add_filter( 'bilimd_exclusion_sql', array( self::class, 'filter_exclusion_sql' ), 10, 2 );
 		add_filter( 'bilimd_attachment_excluded', array( self::class, 'filter_attachment_excluded' ), 10, 2 );
 
-		add_action( self::SCAN_HOOK, array( self::class, 'process_scan' ) );
-		add_action( self::REMOVE_HOOK, array( self::class, 'process_duplicate' ) );
-		add_action( self::DELETE_HOOK, array( self::class, 'process_trashed' ) );
-		foreach ( array( self::SCAN_GROUP, self::REMOVE_GROUP, self::DELETE_GROUP ) as $group ) {
-			Utils::register_queue( $group );
-		}
+		Queue::register( self::SCAN_GROUP, self::SCAN_HOOK, array( self::class, 'process_scan' ) );
+		Queue::register( self::REMOVE_GROUP, self::REMOVE_HOOK, array( self::class, 'process_duplicate' ) );
+		Queue::register( self::DELETE_GROUP, self::DELETE_HOOK, array( self::class, 'process_trashed' ) );
 
 		if ( class_exists( 'WooCommerce' ) || defined( 'WC_VERSION' ) ) {
 			add_filter( 'bilimd_affected_posts_ids', array( self::class, 'replace_in_product_galleries' ), 10, 3 );
@@ -190,7 +180,7 @@ class Dedupler {
 	 */
 	public static function deactivate(): void {
 		foreach ( array( self::SCAN_GROUP, self::REMOVE_GROUP, self::DELETE_GROUP ) as $group ) {
-			Utils::clear_queue( $group );
+			Queue::clear( $group );
 		}
 	}
 
@@ -264,7 +254,7 @@ class Dedupler {
 	 *
 	 * @return void
 	 */
-	private static function flush_cache(): void {
+	public static function flush_cache(): void {
 		wp_cache_flush_group( self::CACHE_GROUP );
 	}
 
@@ -484,8 +474,8 @@ class Dedupler {
 	 *
 	 * @return bool Whether anything was queued.
 	 */
-	private static function start_scan(): bool {
-		Utils::clear_queue( self::SCAN_GROUP );
+	public static function start_scan(): bool {
+		Queue::clear( self::SCAN_GROUP );
 
 		/**
 		 * Filters the attachments about to be scanned.
@@ -496,10 +486,10 @@ class Dedupler {
 		 */
 		$media_ids = (array) apply_filters( 'bilimd_index_media_ids', self::get_unscanned_attachments( PHP_INT_MAX ) );
 		foreach ( $media_ids as $media_id ) {
-			Utils::add_to_queue( self::SCAN_GROUP, self::SCAN_HOOK, array( 'media_id' => (int) $media_id ) );
+			Queue::add( self::SCAN_GROUP, self::SCAN_HOOK, array( 'media_id' => (int) $media_id ) );
 		}
 		if ( $media_ids ) {
-			Utils::start_queue( self::SCAN_GROUP );
+			Queue::start( self::SCAN_GROUP );
 		}
 
 		return ! empty( $media_ids );
@@ -528,7 +518,7 @@ class Dedupler {
 	 *
 	 * @return array{processed: int, remaining: int}
 	 */
-	private static function scan_batch(): array {
+	public static function scan_batch(): array {
 		$processed = 0;
 		foreach ( self::get_unscanned_attachments( self::SCAN_BATCH ) as $attachment_id ) {
 			$processed += false !== self::hash_attachment( $attachment_id ) ? 1 : 0;
@@ -577,7 +567,7 @@ class Dedupler {
 	 *
 	 * @return int
 	 */
-	private static function get_total_attachments(): int {
+	public static function get_total_attachments(): int {
 		global $wpdb;
 
 		$exclude = self::get_exclusion_sql( 'p.guid' );
@@ -591,7 +581,7 @@ class Dedupler {
 	 *
 	 * @return int
 	 */
-	private static function get_scanned_attachments(): int {
+	public static function get_scanned_attachments(): int {
 		global $wpdb;
 
 		$exclude = self::get_exclusion_sql( 'p.guid' );
@@ -610,11 +600,11 @@ class Dedupler {
 	public static function get_status(): array {
 		return array(
 			'total'                => self::get_total_attachments(),
-			'media_in_queue'       => Utils::get_pending_count( self::SCAN_GROUP ),
+			'media_in_queue'       => Queue::get_pending_count( self::SCAN_GROUP ),
 			'indexed'              => self::get_scanned_attachments(),
 			'total_duplicates'     => self::count_removable_duplicates(),
 			'total_duplicate_size' => self::get_total_duplicate_size(),
-			'duplicates_in_queue'  => Utils::get_pending_count( self::REMOVE_GROUP ),
+			'duplicates_in_queue'  => Queue::get_pending_count( self::REMOVE_GROUP ),
 			'total_trashed'        => self::count_trashed_attachments(),
 		);
 	}
@@ -704,7 +694,7 @@ class Dedupler {
 	 *
 	 * @return int[]
 	 */
-	private static function get_removable_duplicates(): array {
+	public static function get_removable_duplicates(): array {
 		$from = self::get_duplicates_sql( true );
 
 		return array_map( 'intval', (array) self::query( 'get_col', "SELECT p.ID {$from['sql']} ORDER BY p.ID ASC", $from['params'] ) );
@@ -715,7 +705,7 @@ class Dedupler {
 	 *
 	 * @return int
 	 */
-	private static function count_removable_duplicates(): int {
+	public static function count_removable_duplicates(): int {
 		$from = self::get_duplicates_sql( true );
 
 		return (int) self::cached_query( 'get_var', "SELECT COUNT(*) {$from['sql']}", $from['params'] );
@@ -726,7 +716,7 @@ class Dedupler {
 	 *
 	 * @return int
 	 */
-	private static function count_duplicate_hashes(): int {
+	public static function count_duplicate_hashes(): int {
 		$from = self::get_duplicates_sql( false );
 
 		return (int) self::query( 'get_var', "SELECT COUNT(DISTINCT pm.meta_value) {$from['sql']}", $from['params'] );
@@ -801,15 +791,15 @@ class Dedupler {
 	 *
 	 * @return int Number of duplicates queued.
 	 */
-	private static function start_removal(): int {
-		Utils::clear_queue( self::REMOVE_GROUP );
+	public static function start_removal(): int {
+		Queue::clear( self::REMOVE_GROUP );
 
 		$ids = self::get_removable_duplicates();
 		foreach ( $ids as $media_id ) {
-			Utils::add_to_queue( self::REMOVE_GROUP, self::REMOVE_HOOK, array( 'media_id' => $media_id ), 10 );
+			Queue::add( self::REMOVE_GROUP, self::REMOVE_HOOK, array( 'media_id' => $media_id ), 10 );
 		}
 		if ( $ids ) {
-			Utils::start_queue( self::REMOVE_GROUP );
+			Queue::start( self::REMOVE_GROUP );
 		}
 
 		return count( $ids );
@@ -1610,430 +1600,15 @@ class Dedupler {
 	 *
 	 * @return int Number of attachments queued.
 	 */
-	private static function start_empty_trash(): int {
+	public static function start_empty_trash(): int {
 		$ids = wp_list_pluck( self::get_trashed_attachments( PHP_INT_MAX, 0 ), 'ID' );
 		foreach ( $ids as $media_id ) {
-			Utils::add_to_queue( self::DELETE_GROUP, self::DELETE_HOOK, array( 'media_id' => (int) $media_id ) );
+			Queue::add( self::DELETE_GROUP, self::DELETE_HOOK, array( 'media_id' => (int) $media_id ) );
 		}
 		if ( $ids ) {
-			Utils::start_queue( self::DELETE_GROUP );
+			Queue::start( self::DELETE_GROUP );
 		}
 
 		return count( $ids );
-	}
-
-	/*
-	 * REST routes, all POST so their responses are never cached.
-	 */
-
-	/**
-	 * Register the routes; every one needs Utils::CAPABILITY.
-	 *
-	 * @return void
-	 */
-	public static function register_routes(): void {
-		$keywords = array(
-			self::EXCLUDE_SETTING => array(
-				'type'              => 'array',
-				'items'             => array( 'type' => 'string' ),
-				'validate_callback' => 'rest_validate_request_arg',
-			),
-		);
-		$media_id = array(
-			'media_id' => array(
-				'type'              => 'integer',
-				'minimum'           => 1,
-				'required'          => true,
-				'validate_callback' => 'rest_validate_request_arg',
-				'sanitize_callback' => 'absint',
-			),
-		);
-
-		self::register_route( '/indexing/status', 'rest_get_status' );
-		self::register_route( '/indexing/start', 'rest_start_scan' );
-		self::register_route( '/duplicates/progress', 'rest_get_removal_progress' );
-		self::register_route( '/duplicates/remove-all', 'rest_remove_duplicates' );
-		self::register_route( '/trash/queue', 'rest_delete_trashed', $media_id, 'can_delete_requested' );
-		self::register_route( '/trash/empty', 'rest_empty_trash' );
-		self::register_route( '/settings/get', 'rest_get_settings' );
-		self::register_route( '/settings', 'rest_update_settings', $keywords );
-	}
-
-	/**
-	 * Register one route.
-	 *
-	 * @param string $route      Route.
-	 * @param string $callback   Method of this class answering it.
-	 * @param array  $args       Accepted arguments.
-	 * @param string $permission Method of this class checking permissions; '' for Utils::check_permission().
-	 * @return void
-	 */
-	private static function register_route( string $route, string $callback, array $args = array(), string $permission = '' ): void {
-		register_rest_route(
-			self::REST_NAMESPACE,
-			$route,
-			array(
-				'methods'             => \WP_REST_Server::CREATABLE,
-				'callback'            => array( self::class, $callback ),
-				'permission_callback' => '' === $permission ? array( Utils::class, 'check_permission' ) : array( self::class, $permission ),
-				'args'                => $args,
-			)
-		);
-	}
-
-	/**
-	 * Permission check for deleting one media item.
-	 *
-	 * @param \WP_REST_Request $request Request.
-	 * @return true|\WP_Error
-	 */
-	public static function can_delete_requested( \WP_REST_Request $request ) {
-		$allowed = Utils::check_permission();
-		if ( true !== $allowed || current_user_can( 'delete_post', (int) $request['media_id'] ) ) {
-			return $allowed;
-		}
-
-		return new \WP_Error( 'rest_forbidden', __( 'You do not have permission to delete this media item.', 'bili-media-dedupler' ), array( 'status' => 403 ) );
-	}
-
-	/**
-	 * Scan, duplicate and trash numbers.
-	 *
-	 * @return \WP_REST_Response
-	 */
-	public static function rest_get_status(): \WP_REST_Response {
-		return new \WP_REST_Response( self::get_status() );
-	}
-
-	/**
-	 * Start scanning; `success` is false when nothing needs scanning.
-	 *
-	 * @return \WP_REST_Response
-	 */
-	public static function rest_start_scan(): \WP_REST_Response {
-		return new \WP_REST_Response( array( 'success' => self::start_scan() ) );
-	}
-
-	/**
-	 * Progress of removing duplicates.
-	 *
-	 * @return \WP_REST_Response
-	 */
-	public static function rest_get_removal_progress(): \WP_REST_Response {
-		return new \WP_REST_Response(
-			array(
-				'remaining_hashes' => self::count_duplicate_hashes(),
-				'remaining_files'  => self::count_duplicate_attachments(),
-				'in_queue'         => Utils::get_pending_count( self::REMOVE_GROUP ),
-			)
-		);
-	}
-
-	/**
-	 * Queue every duplicate for removal.
-	 *
-	 * @return \WP_REST_Response
-	 */
-	public static function rest_remove_duplicates(): \WP_REST_Response {
-		return new \WP_REST_Response(
-			array(
-				'success' => true,
-				'queued'  => self::start_removal(),
-			)
-		);
-	}
-
-	/**
-	 * Queue one trashed item for permanent deletion.
-	 *
-	 * @param \WP_REST_Request $request Request.
-	 * @return \WP_REST_Response|\WP_Error
-	 */
-	public static function rest_delete_trashed( \WP_REST_Request $request ) {
-		$media_id = (int) $request['media_id'];
-		if ( 'attachment' !== get_post_type( $media_id ) || ! self::is_trashed( $media_id ) ) {
-			return new \WP_Error( 'rest_invalid_param', __( 'This item is not in the plugin trash.', 'bili-media-dedupler' ), array( 'status' => 400 ) );
-		}
-
-		Utils::add_to_queue( self::DELETE_GROUP, self::DELETE_HOOK, array( 'media_id' => $media_id ) );
-		Utils::start_queue( self::DELETE_GROUP );
-
-		return new \WP_REST_Response( array( 'success' => true ) );
-	}
-
-	/**
-	 * Queue every trashed item for permanent deletion.
-	 *
-	 * @return \WP_REST_Response
-	 */
-	public static function rest_empty_trash(): \WP_REST_Response {
-		return new \WP_REST_Response(
-			array(
-				'success' => true,
-				'queued'  => self::start_empty_trash(),
-			)
-		);
-	}
-
-	/**
-	 * Every setting.
-	 *
-	 * @return \WP_REST_Response
-	 */
-	public static function rest_get_settings(): \WP_REST_Response {
-		return new \WP_REST_Response( Utils::get_settings() );
-	}
-
-	/**
-	 * Save the settings sent; unknown keys are ignored.
-	 *
-	 * @param \WP_REST_Request $request Request.
-	 * @return \WP_REST_Response
-	 */
-	public static function rest_update_settings( \WP_REST_Request $request ): \WP_REST_Response {
-		if ( null !== $request[ self::EXCLUDE_SETTING ] ) {
-			self::save_keywords( (array) $request[ self::EXCLUDE_SETTING ] );
-		}
-
-		return new \WP_REST_Response(
-			array(
-				'success'  => true,
-				'settings' => Utils::get_settings(),
-			)
-		);
-	}
-
-	/*
-	 * WP-CLI commands.
-	 */
-
-	/**
-	 * Register each `wp bili-dedupler` command.
-	 *
-	 * @return void
-	 */
-	public static function register_commands(): void {
-		$commands = array(
-			'scan'              => 'cli_scan',
-			'list-duplicates'   => 'cli_list_duplicates',
-			'remove-duplicates' => 'cli_remove_duplicates',
-			'empty-trash'       => 'cli_empty_trash',
-			'config'            => 'cli_config',
-		);
-		foreach ( $commands as $command => $method ) {
-			\WP_CLI::add_command( 'bili-dedupler ' . $command, array( self::class, $method ) );
-		}
-	}
-
-	/**
-	 * Scan unscanned media files to find duplicates.
-	 *
-	 * ## EXAMPLES
-	 *
-	 *     wp bili-dedupler scan
-	 *
-	 * @return void
-	 */
-	public static function cli_scan(): void {
-		$total     = max( 0, self::get_total_attachments() - self::get_scanned_attachments() );
-		$remaining = $total;
-		$scanned   = 0;
-		$bar       = \WP_CLI\Utils\make_progress_bar( 'Scanning media', $total );
-
-		// Stop when a batch makes no progress, as unreadable files stay unscanned.
-		do {
-			$previous  = $remaining;
-			$batch     = self::scan_batch();
-			$remaining = $batch['remaining'];
-			$scanned  += $batch['processed'];
-			$bar->tick( $previous - $remaining );
-			wp_cache_flush_runtime();
-		} while ( $remaining > 0 && $remaining < $previous );
-
-		$bar->finish();
-		self::flush_cache();
-
-		if ( $scanned < $total ) {
-			\WP_CLI::warning( sprintf( '%d media files are missing or unreadable.', $total - $scanned ) );
-		}
-
-		\WP_CLI::success( sprintf( 'Scanned %d media files. Duplicates found: %d.', $scanned, self::count_removable_duplicates() ) );
-	}
-
-	/**
-	 * List duplicate media files and the original each one matches.
-	 *
-	 * ## OPTIONS
-	 *
-	 * [--format=<format>]
-	 * : Output format.
-	 * ---
-	 * default: table
-	 * options:
-	 *   - table
-	 *   - csv
-	 *   - json
-	 *   - yaml
-	 *   - count
-	 *   - ids
-	 * ---
-	 *
-	 * ## EXAMPLES
-	 *
-	 *     wp bili-dedupler list-duplicates
-	 *     wp bili-dedupler list-duplicates --format=csv
-	 *
-	 * @param array $args       Positional arguments.
-	 * @param array $assoc_args Associative arguments.
-	 * @return void
-	 */
-	public static function cli_list_duplicates( array $args, array $assoc_args ): void {
-		$originals  = array();
-		$duplicates = array();
-
-		// The first item of each hash group is the original.
-		foreach ( self::get_duplicate_attachments( PHP_INT_MAX, 0 ) as $item ) {
-			if ( ! isset( $originals[ $item->file_hash ] ) ) {
-				$originals[ $item->file_hash ] = $item->ID;
-				continue;
-			}
-
-			$item->original_id = $originals[ $item->file_hash ];
-			$duplicates[]      = $item;
-		}
-
-		if ( 'ids' === $assoc_args['format'] ) {
-			$duplicates = wp_list_pluck( $duplicates, 'ID' );
-		}
-
-		\WP_CLI\Utils\format_items( $assoc_args['format'], $duplicates, array( 'ID', 'post_title', 'post_date', 'original_id' ) );
-	}
-
-	/**
-	 * Move duplicate media files to the trash and point their references to the originals.
-	 *
-	 * ## OPTIONS
-	 *
-	 * [--yes]
-	 * : Skip the confirmation prompt.
-	 *
-	 * ## EXAMPLES
-	 *
-	 *     wp bili-dedupler remove-duplicates
-	 *     wp bili-dedupler remove-duplicates --yes
-	 *
-	 * @param array $args       Positional arguments.
-	 * @param array $assoc_args Associative arguments.
-	 * @return void
-	 */
-	public static function cli_remove_duplicates( array $args, array $assoc_args ): void {
-		$ids   = self::get_removable_duplicates();
-		$total = count( $ids );
-
-		if ( ! $total ) {
-			\WP_CLI::success( 'No duplicates found.' );
-			return;
-		}
-
-		\WP_CLI::confirm( sprintf( 'This will move %d duplicate files to TRASH and rewrite post content. Make sure to take a BACKUP first. Are you sure you want to proceed?', $total ), $assoc_args );
-		$trashed = self::cli_process_items( $ids, 'Removing duplicates', array( self::class, 'trash_attachment' ) );
-
-		if ( $trashed < $total ) {
-			\WP_CLI::warning( sprintf( '%d media files could not be moved to the trash.', $total - $trashed ) );
-		}
-
-		\WP_CLI::success( sprintf( 'Moved %d duplicate media files to the trash.', $trashed ) );
-	}
-
-	/**
-	 * Permanently delete all media files in the plugin's trash.
-	 *
-	 * ## OPTIONS
-	 *
-	 * [--yes]
-	 * : Skip the confirmation prompt.
-	 *
-	 * ## EXAMPLES
-	 *
-	 *     wp bili-dedupler empty-trash
-	 *     wp bili-dedupler empty-trash --yes
-	 *
-	 * @param array $args       Positional arguments.
-	 * @param array $assoc_args Associative arguments.
-	 * @return void
-	 */
-	public static function cli_empty_trash( array $args, array $assoc_args ): void {
-		$ids   = wp_list_pluck( self::get_trashed_attachments( PHP_INT_MAX, 0 ), 'ID' );
-		$total = count( $ids );
-
-		if ( ! $total ) {
-			\WP_CLI::success( 'The trash is already empty.' );
-			return;
-		}
-
-		\WP_CLI::confirm( sprintf( 'This will permanently delete %d media files from the trash. This cannot be undone. Are you sure you want to continue?', $total ), $assoc_args );
-		$deleted = self::cli_process_items(
-			$ids,
-			'Emptying trash',
-			array( self::class, 'process_trashed' )
-		);
-
-		if ( $deleted < $total ) {
-			\WP_CLI::warning( sprintf( '%d media files are excluded or could not be deleted.', $total - $deleted ) );
-		}
-
-		\WP_CLI::success( sprintf( 'Permanently deleted %d media files.', $deleted ) );
-	}
-
-	/**
-	 * Show the plugin settings, or change the ones given.
-	 *
-	 * ## OPTIONS
-	 *
-	 * [--exclude_keywords=<keywords>]
-	 * : Comma-separated keywords. Media with a matching URL is left out. Replaces the current list; empty clears it.
-	 *
-	 * ## EXAMPLES
-	 *
-	 *     wp bili-dedupler config
-	 *     wp bili-dedupler config --exclude_keywords=logo,banner
-	 *
-	 * @param array $args       Positional arguments.
-	 * @param array $assoc_args Associative arguments.
-	 * @return void
-	 */
-	public static function cli_config( array $args, array $assoc_args ): void {
-		if ( ! isset( $assoc_args[ self::EXCLUDE_SETTING ] ) ) {
-			\WP_CLI::line( (string) wp_json_encode( Utils::get_settings(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
-			return;
-		}
-
-		self::save_keywords( explode( ',', (string) $assoc_args[ self::EXCLUDE_SETTING ] ) );
-		\WP_CLI::success( 'Settings saved.' );
-	}
-
-	/**
-	 * Run a callback on each media item with a progress bar.
-	 *
-	 * @param int[]    $ids      Attachment IDs.
-	 * @param string   $label    Progress bar label.
-	 * @param callable $callback Receives an attachment ID, returns true on success.
-	 * @return int Number of successful items.
-	 */
-	private static function cli_process_items( array $ids, string $label, callable $callback ): int {
-		$bar  = \WP_CLI\Utils\make_progress_bar( $label, count( $ids ) );
-		$done = 0;
-
-		foreach ( array_chunk( $ids, 50 ) as $chunk ) {
-			foreach ( $chunk as $id ) {
-				$done += (int) $callback( (int) $id );
-				$bar->tick();
-			}
-			wp_cache_flush_runtime();
-		}
-
-		$bar->finish();
-
-		return $done;
 	}
 }

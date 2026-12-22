@@ -8,8 +8,11 @@ class ComposerStaticInitBiliMediaDedupler
 {
     public static $classMap = array (
         'BiliPlugins\\MediaDedupler\\Admin' => __DIR__ . '/../..' . '/src/class-admin.php',
+        'BiliPlugins\\MediaDedupler\\CLI' => __DIR__ . '/../..' . '/src/class-cli.php',
         'BiliPlugins\\MediaDedupler\\Dedupler' => __DIR__ . '/../..' . '/src/class-dedupler.php',
         'BiliPlugins\\MediaDedupler\\Duplicates_Table' => __DIR__ . '/../..' . '/src/class-duplicates-table.php',
+        'BiliPlugins\\MediaDedupler\\Queue' => __DIR__ . '/../..' . '/src/class-queue.php',
+        'BiliPlugins\\MediaDedupler\\REST' => __DIR__ . '/../..' . '/src/class-rest.php',
         'BiliPlugins\\MediaDedupler\\Utils' => __DIR__ . '/../..' . '/src/class-utils.php',
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
     );
