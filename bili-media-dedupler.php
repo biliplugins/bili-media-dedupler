@@ -4,7 +4,7 @@
  * Plugin URI:        https://biliplugins.com/
  * Description:       Find and remove duplicate media files. Posts, blocks, featured images and product galleries switch to the file you keep.
  * Version:           1.0.0
- * Requires at least: 6.1
+ * Requires at least: 6.6
  * Requires PHP:      7.4
  * Author:            Bili Plugins
  * Author URI:        https://biliplugins.com/
